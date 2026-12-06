@@ -6,14 +6,13 @@ command_timeout = 1000
 continuation_prompt = "[▸▹ ](dimmed white)"
 
 format = """($nix_shell$container$git_metrics\n)$cmd_duration\
-$hostname\
-$localip\
 $shlvl\
 $shell\
 $env_var\
 $jobs\
 $sudo\
 $username\
+$hostname\
 $character"""
 
 right_format = """
@@ -108,11 +107,14 @@ symbol = "⋈┈"
 disabled = false
 
 [username]
-style_user = "bright-yellow bold"
-style_root = "purple bold"
-format = "[⭘ $user]($style) "
+disabled = true
+
+[hostname]
+ssh_only = true
+ssh_symbol = ""
+style = "bright-yellow bold"
+format = "[◈]($style) "
 disabled = false
-show_always = false
 
 [directory]
 home_symbol = "⌂"
@@ -126,7 +128,7 @@ repo_root_style = 'bold blue'
 repo_root_format = '[$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) [△](bold bright-blue)'
 
 [cmd_duration]
-min_time = 0
+min_time = 2000
 format = "[◄ $duration ](white)"
 
 [jobs]
@@ -135,9 +137,7 @@ style = "white"
 symbol = "[▶](blue)"
 
 [localip]
-ssh_only = true
-format = " ◯[$localipv4](bold magenta)"
-disabled = false
+disabled = true
 
 [time]
 disabled = false
