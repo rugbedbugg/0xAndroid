@@ -177,36 +177,36 @@ renamed = "[◎◦](bright-blue)"
 deleted = "[✕](red)"
 
 [deno]
-format = " [deno] [∫ $version](green bold)"
+format = ' \[deno\] [∫ $version](green bold)'
 version_format = "${raw}"
 
 [lua]
-format = " [lua] [${symbol}${version}]($style)"
+format = ' \[lua\] [${symbol}${version}]($style)'
 version_format = "${raw}"
 symbol = "⨀ "
 style = "bold bright-yellow"
 
 [nodejs]
-format = " [node] [◫ ($version)](bold bright-green)"
+format = ' \[node\] [◫ ($version)](bold bright-green)'
 version_format = "${raw}"
 detect_files = ["package-lock.json", "yarn.lock"]
 detect_folders = ["node_modules"]
 detect_extensions = []
 
 [python]
-format = " [py] [${symbol}${version}]($style)"
+format = ' \[py\] [${symbol}${version}]($style)'
 symbol = "[⌉](bold bright-blue)⌊ "
 version_format = "${raw}"
 style = "bold bright-yellow"
 
 [ruby]
-format = " [rb] [${symbol}${version}]($style)"
+format = ' \[rb\] [${symbol}${version}]($style)'
 symbol = "◆ "
 version_format = "${raw}"
 style = "bold red"
 
 [rust]
-format = " [rs] [$symbol$version]($style)"
+format = ' \[rs\] [$symbol$version]($style)'
 symbol = "⊃ "
 version_format = "${raw}"
 style = "bold red"
@@ -218,20 +218,20 @@ symbol = "◨ "
 style = "dimmed yellow bold"
 
 [swift]
-format = " [sw] [${symbol}${version}]($style)"
+format = ' \[sw\] [${symbol}${version}]($style)'
 symbol = "◁ "
 style = "bold bright-red"
 version_format = "${raw}"
 
 [aws]
 disabled = true
-format = " [aws] [$symbol $profile $region]($style)"
+format = ' \[aws\] [$symbol $profile $region]($style)'
 style = "bold blue"
 symbol = "▲ "
 
 [buf]
 symbol = "■ "
-format = " [buf] [$symbol $version $buf_version]($style)"
+format = ' \[buf\] [$symbol $version $buf_version]($style)'
 
 [c]
 symbol = "ℂ "
