@@ -287,8 +287,6 @@ local function ls_group(codes)
     local c = list[i]
     if c == 1 then
       spec.bold = true
-    elseif c == 3 then
-      spec.italic = true
     elseif c == 4 then
       spec.underline = true
     elseif c == 7 then

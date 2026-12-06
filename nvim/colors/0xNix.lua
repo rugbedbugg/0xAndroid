@@ -103,7 +103,7 @@ local groups = {
   RedrawDebugRecompose = { bg = "#533638" },
 
   -- Syntax
-  Comment = { fg = "#6b6b6b", italic = true },
+  Comment = { fg = "#6b6b6b" },
   String = { fg = "#98c379" },
   Number = { fg = "#e5c07b" },
   Boolean = { fg = "#e5c07b" },
@@ -129,6 +129,7 @@ local groups = {
   ["@punctuation.bracket"] = { fg = "#6b6b6b" },
   ["@markup.heading"] = { fg = "#ffffff", bold = true },
   ["@markup.link"] = { fg = "#56b6c2", underline = true },
+  ["@markup.italic"] = { italic = false },
 
   -- netrw, in GNU ls's default colours as foot draws them. The thin
   -- listing takes each name's colour from ls itself. These cover the
