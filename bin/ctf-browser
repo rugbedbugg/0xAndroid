@@ -1,0 +1,30 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Launch Chromium with remote debugging so the chrome MCP can attach.
+set -uo pipefail
+
+PORT=9222
+PROFILE="$HOME/.local/share/chromium-ctf"
+DISPLAY_NUM="${CTF_DISPLAY:-:0}"
+URL="${1:-https://learn.cylabacademy.org}"
+
+if ! pgrep -f "termux-x11 ${DISPLAY_NUM}" >/dev/null 2>&1; then
+  termux-x11 "$DISPLAY_NUM" >/dev/null 2>&1 &
+fi
+
+for _ in $(seq 1 20); do
+  [ -S "$PREFIX/tmp/.X11-unix/X${DISPLAY_NUM#:}" ] && break
+  sleep 0.25
+done
+
+DISPLAY="$DISPLAY_NUM" chromium-browser \
+  --no-sandbox \
+  --disable-gpu \
+  --no-first-run \
+  --no-default-browser-check \
+  --user-data-dir="$PROFILE" \
+  --remote-debugging-port="$PORT" \
+  --remote-debugging-address=127.0.0.1 \
+  "$URL" >/dev/null 2>&1 &
+
+printf 'Chromium started on DISPLAY %s, debugging on 127.0.0.1:%s\n' "$DISPLAY_NUM" "$PORT"
+printf 'Open the Termux:X11 app to log in, then restart opencode so the chrome MCP attaches.\n'

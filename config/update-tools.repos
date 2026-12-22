@@ -1,0 +1,4 @@
+# Custom git-cloned / git-built tools for update-tools
+# Format: /path/to/repo|build command (runs only when git pull updates HEAD)
+~/.local/opt/john|cd src && ./configure && make -sj"$(nproc)" && find . -name '*.o' -delete
+~/.local/opt/radare2-mcp|./configure --prefix="$PREFIX" && make -j"$(nproc)" && make install && make clean

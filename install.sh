@@ -4,6 +4,23 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
+full=0
+
+for arg in "$@"; do
+	case "$arg" in
+		--full) full=1 ;;
+		-h|--help)
+			echo "Usage: ./install.sh [--full]"
+			echo "  default  Install Termux terminal rice only"
+			echo "  --full   Also install CLI, dev, security tools, helper scripts and MCPs"
+			exit 0
+			;;
+		*)
+			echo "Unknown option: $arg" >&2
+			exit 2
+			;;
+	esac
+done
 
 case "${PREFIX:-}" in
 	*com.termux*) ;;
@@ -112,6 +129,10 @@ if [ "$(basename "${SHELL:-}")" != "fish" ]; then
 fi
 
 termux-reload-settings
+
+if [ "$full" -eq 1 ]; then
+	bash "$here/install-full.sh"
+fi
 
 echo
 echo "Done. Close and reopen Termux, then run: exec fish"

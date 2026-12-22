@@ -1,7 +1,7 @@
 # >>> termux-rice >>>
 # Terminal look for Termux. install.sh syncs this block between its markers.
 set -g fish_greeting
-fish_add_path -g "$HOME/.local/bin"
+fish_add_path -g "$HOME/.local/bin" "$HOME/go/bin" "$HOME/.cargo/bin"
 
 bind \ch backward-kill-word
 

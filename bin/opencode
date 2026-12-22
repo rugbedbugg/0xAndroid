@@ -1,0 +1,2 @@
+#!/data/data/com.termux/files/usr/bin/env bash
+exec env -u LD_PRELOAD "$HOME/.local/opt/opencode/bin/opencode" "$@"

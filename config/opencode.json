@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "radare2": {
+      "type": "local",
+      "command": [
+        "/data/data/com.termux/files/usr/bin/r2mcp"
+      ],
+      "enabled": true
+    },
+    "gdb": {
+      "type": "local",
+      "command": [
+        "/data/data/com.termux/files/usr/bin/node",
+        "/data/data/com.termux/files/usr/bin/mcp-gdb"
+      ],
+      "enabled": true
+    },
+    "chrome": {
+      "type": "local",
+      "command": [
+        "/data/data/com.termux/files/home/.local/bin/chrome-mcp"
+      ],
+      "enabled": true
+    }
+  }
+}

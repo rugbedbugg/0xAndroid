@@ -1,0 +1,38 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Scaffold a CTF challenge folder with a notes file.
+set -euo pipefail
+
+if [ $# -ne 3 ]; then
+  echo "Usage: ctfnew <platform> <category> <name>" >&2
+  echo "Example: ctfnew picoctf general secret-of-the-polyglot" >&2
+  exit 1
+fi
+
+platform=$1
+category=$2
+raw_name=$3
+slug=$(printf '%s' "$raw_name" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//; s/-$//')
+
+dir="$HOME/ctf/$platform/$category/$slug"
+mkdir -p "$dir"
+notes="$dir/notes.txt"
+
+if [ ! -e "$notes" ]; then
+  cat > "$notes" <<EOF
+Challenge: $raw_name
+Platform:  $platform
+Category:  $category
+Points:
+Flag:
+Status:    in progress
+
+Findings:
+
+Dead ends:
+
+Winning steps:
+
+EOF
+fi
+
+echo "$dir"

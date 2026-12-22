@@ -1,0 +1,349 @@
+#!/data/data/com.termux/files/usr/bin/env bash
+set -uo pipefail
+
+REPOS_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/update-tools.repos"
+DRY_RUN=0
+RUN_ALL=1
+DO_PKG=0
+DO_GIT=0
+DO_GO=0
+DO_CARGO=0
+DO_PIP=0
+DO_NPM=0
+DO_GEM=0
+DO_MISE=0
+DO_OPENCODE=0
+
+usage() {
+  cat <<'EOF'
+Usage: update-tools [options]
+
+Update installed Termux packages, git-cloned/git-built tools, and language toolchains.
+
+Options:
+  --pkg       Update Termux packages (pkg upgrade)
+  --git       Update git-cloned and git-built tools
+  --go        Update Go binaries in ~/go/bin and nuclei templates
+  --cargo     Update Cargo binaries in ~/.cargo/bin
+  --pip       Update outdated top-level pip packages and uv tools
+  --npm       Update global npm packages (excluding Termux-managed npm/corepack)
+  --gem       Update installed Ruby gems
+  --mise      Update mise-managed tools
+  --opencode  Update OpenCode (~/.local/opt/opencode)
+  --dry-run   Show what would run without modifying anything
+  -h, --help  Show this help
+
+Custom git-built tools:
+  Add entries to ~/.config/update-tools.repos (one per line):
+    /path/to/repo
+    /path/to/repo|build command to run when updated
+
+  Git repos in ~/.local/share/* and ~/.local/opt/* are also discovered automatically.
+EOF
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    --pkg)     RUN_ALL=0; DO_PKG=1 ;;
+    --git)     RUN_ALL=0; DO_GIT=1 ;;
+    --go)      RUN_ALL=0; DO_GO=1 ;;
+    --cargo)   RUN_ALL=0; DO_CARGO=1 ;;
+    --pip)     RUN_ALL=0; DO_PIP=1 ;;
+    --npm)      RUN_ALL=0; DO_NPM=1 ;;
+    --gem)      RUN_ALL=0; DO_GEM=1 ;;
+    --mise)     RUN_ALL=0; DO_MISE=1 ;;
+    --opencode) RUN_ALL=0; DO_OPENCODE=1 ;;
+    --dry-run)  DRY_RUN=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *)
+      printf 'Unknown option: %s\n' "$arg" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ "$RUN_ALL" -eq 1 ]; then
+  DO_PKG=1; DO_GIT=1; DO_GO=1; DO_CARGO=1; DO_PIP=1; DO_NPM=1; DO_GEM=1; DO_MISE=1; DO_OPENCODE=1
+fi
+
+FAILURES=()
+
+section() {
+  printf '\n==> %s\n' "$1"
+}
+
+run_cmd() {
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf '[dry-run] %s\n' "$*"
+    return 0
+  fi
+  "$@"
+}
+
+record_failure() {
+  FAILURES+=("$1")
+  printf '  [!] Failed: %s\n' "$1" >&2
+}
+
+update_pkg() {
+  command -v pkg >/dev/null 2>&1 || return 0
+  section "Termux packages (pkg)"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf '[dry-run] pkg update -y && pkg upgrade -y\n'
+  else
+    DEBIAN_FRONTEND=noninteractive pkg update -y \
+      && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -o Dpkg::Options::="--force-confold" \
+      || record_failure "pkg upgrade"
+  fi
+
+  local pkgs=(zbar unrar 7zip z3)
+  local installed missing=() p
+  installed="$(dpkg-query -W -f='${Package} ${Status}\n' 2>/dev/null | awk '$NF=="installed" {print $1}')"
+  for p in "${pkgs[@]}"; do
+    printf '%s\n' "$installed" | grep -qx "$p" || missing+=("$p")
+  done
+
+  if [ "${#missing[@]}" -gt 0 ]; then
+    printf '  [*] Installing missing packages: %s\n' "${missing[*]}"
+    run_cmd pkg install -y "${missing[@]}" || record_failure "pkg install"
+  fi
+}
+
+update_git_repo() {
+  local dir="$1"
+  local build_cmd="${2:-}"
+  dir="${dir/#\~/$HOME}"
+
+  if [ ! -d "$dir/.git" ]; then
+    printf '  [skip] Not a git repo: %s\n' "$dir"
+    return 0
+  fi
+
+  local name
+  name="$(basename "$dir")"
+
+  if [ -n "$(git -C "$dir" status --porcelain 2>/dev/null)" ]; then
+    printf '  [skip] %s (uncommitted local changes)\n' "$name"
+    return 0
+  fi
+
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf '[dry-run] git -C %s pull --ff-only' "$dir"
+    [ -n "$build_cmd" ] && printf ' && (cd %s && %s)' "$dir" "$build_cmd"
+    printf '\n'
+    return 0
+  fi
+
+  local before after
+  before="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
+  printf '  [*] %s\n' "$name"
+  if ! git -C "$dir" pull --ff-only; then
+    record_failure "git pull $name"
+    return 0
+  fi
+  after="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
+
+  if [ -n "$build_cmd" ] && [ "$before" != "$after" ]; then
+    printf '  [*] Rebuilding %s: %s\n' "$name" "$build_cmd"
+    if ! (cd "$dir" && eval "$build_cmd"); then
+      record_failure "build $name"
+    fi
+  fi
+}
+
+update_git() {
+  section "Git-cloned and git-built tools"
+  local -A seen=()
+  local dir line repo build_cmd
+
+  if [ -f "$REPOS_CONF" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      line="${line%%#*}"
+      line="${line#"${line%%[![:space:]]*}"}"
+      line="${line%"${line##*[![:space:]]}"}"
+      [ -z "$line" ] && continue
+      repo="${line%%|*}"
+      if [[ "$line" == *"|"* ]]; then
+        build_cmd="${line#*|}"
+      else
+        build_cmd=""
+      fi
+      repo="${repo/#\~/$HOME}"
+      seen["$repo"]=1
+      update_git_repo "$repo" "$build_cmd"
+    done < "$REPOS_CONF"
+  fi
+
+  for base in "$HOME/.local/share" "$HOME/.local/opt"; do
+    [ -d "$base" ] || continue
+    for dir in "$base"/*; do
+      [ -d "$dir/.git" ] || continue
+      [ -n "${seen[$dir]:-}" ] && continue
+      seen["$dir"]=1
+      update_git_repo "$dir"
+    done
+  done
+}
+
+update_go() {
+  command -v go >/dev/null 2>&1 || return 0
+  local gobin
+  gobin="$(go env GOBIN)"
+  [ -z "$gobin" ] && gobin="$(go env GOPATH)/bin"
+  [ -d "$gobin" ] || return 0
+
+  section "Go tools ($gobin)"
+  local bin pkg
+  for bin in "$gobin"/*; do
+    [ -f "$bin" ] && [ -x "$bin" ] || continue
+    pkg="$(go version -m "$bin" 2>/dev/null | awk '/^\tpath\t/ {print $2; exit}')"
+    if [ -z "$pkg" ] || [ "$pkg" = "command-line-arguments" ]; then
+      printf '  [skip] %s (no module path)\n' "$(basename "$bin")"
+      continue
+    fi
+    printf '  [*] %s (%s@latest)\n' "$(basename "$bin")" "$pkg"
+    run_cmd go install "${pkg}@latest" || record_failure "go install $(basename "$bin")"
+  done
+
+  if command -v nuclei >/dev/null 2>&1; then
+    printf '  [*] nuclei templates\n'
+    run_cmd nuclei -ut || record_failure "nuclei -ut"
+  fi
+}
+
+update_cargo() {
+  command -v cargo >/dev/null 2>&1 || return 0
+  local crates
+  crates="$(cargo install --list 2>/dev/null | awk '/^[a-zA-Z0-9_-]+ v[0-9]/ && !/\(/ {print $1}')"
+  [ -z "$crates" ] && return 0
+
+  section "Cargo tools"
+  local crate
+  for crate in $crates; do
+    printf '  [*] %s\n' "$crate"
+    run_cmd cargo install "$crate" || record_failure "cargo install $crate"
+  done
+}
+
+update_pip() {
+  if command -v uv >/dev/null 2>&1; then
+    if [ -n "$(uv tool list 2>/dev/null)" ]; then
+      section "uv tools"
+      run_cmd uv tool upgrade --all || record_failure "uv tool upgrade"
+    fi
+  fi
+
+  command -v pip >/dev/null 2>&1 || return 0
+  section "Python pip packages (outdated top-level)"
+  local outdated
+  outdated="$(pip list --outdated --not-required --format=columns 2>/dev/null | awk 'NR>2 {print $1}')"
+  if [ -z "$outdated" ]; then
+    printf '  All top-level pip packages are up to date.\n'
+    return 0
+  fi
+  local pkg
+  for pkg in $outdated; do
+    printf '  [*] %s\n' "$pkg"
+    run_cmd pip install -U "$pkg" || record_failure "pip install -U $pkg"
+  done
+}
+
+update_npm() {
+  command -v npm >/dev/null 2>&1 || return 0
+  local pkgs
+  pkgs="$(npm list -g --depth=0 --parseable 2>/dev/null | awk -F/ 'NR>1 {print $NF}' | grep -vxE 'npm|corepack' || true)"
+  [ -z "$pkgs" ] && return 0
+
+  section "Global npm packages"
+  local pkg
+  for pkg in $pkgs; do
+    printf '  [*] %s\n' "$pkg"
+    run_cmd npm install -g "${pkg}@latest" || record_failure "npm install -g $pkg"
+  done
+}
+
+update_gem() {
+  command -v gem >/dev/null 2>&1 || return 0
+  local gems
+  gems="$(comm -12 \
+    <(gem outdated 2>/dev/null | awk '{print $1}' | sort -u) \
+    <(gem list --no-default 2>/dev/null | awk -F'[ (]' '/^[a-zA-Z0-9_-]+ \(/ {print $1}' | sort -u))"
+  [ -z "$gems" ] && return 0
+
+  section "Ruby gems"
+  local g
+  for g in $gems; do
+    printf '  [*] %s\n' "$g"
+    run_cmd gem update --no-document "$g" || record_failure "gem update $g"
+  done
+}
+
+update_mise() {
+  command -v mise >/dev/null 2>&1 || return 0
+  [ -z "$(mise ls --installed 2>/dev/null)" ] && return 0
+  section "mise tools"
+  run_cmd mise upgrade || record_failure "mise upgrade"
+}
+
+update_opencode() {
+  local dir="$HOME/.local/opt/opencode"
+  [ -x "$dir/bin/opencode" ] || return 0
+  command -v curl >/dev/null 2>&1 || return 0
+
+  section "OpenCode"
+  local current tag latest url ld_file
+  current="$(env -u LD_PRELOAD "$dir/bin/opencode" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?' | head -n1 || true)"
+  tag="$(curl -fsSL https://api.github.com/repos/anomalyco/opencode/releases/latest 2>/dev/null | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1 || true)"
+  latest="${tag#v}"
+  if [ -z "$latest" ]; then
+    record_failure "opencode version check"
+    return 0
+  fi
+  if [ "$current" = "$latest" ]; then
+    printf '  OpenCode is up to date (%s).\n' "$current"
+    return 0
+  fi
+  url="https://github.com/anomalyco/opencode/releases/download/${tag}/opencode-linux-arm64.tar.gz"
+  printf '  [*] Updating OpenCode: %s -> %s\n' "${current:-unknown}" "$latest"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf '[dry-run] curl -fsSL %s -> %s/bin/opencode\n' "$url" "$dir"
+    return 0
+  fi
+  ld_file="$(ls "${PREFIX:-/data/data/com.termux/files/usr}/glibc/lib"/ld-linux* 2>/dev/null | head -n1 || true)"
+  if [ -z "$ld_file" ] || ! command -v patchelf >/dev/null 2>&1; then
+    record_failure "opencode update (missing patchelf or glibc loader)"
+    return 0
+  fi
+  local tmp
+  tmp="$(mktemp -d)"
+  if curl -fsSL "$url" -o "$tmp/opencode.tar.gz" \
+    && tar -xzf "$tmp/opencode.tar.gz" -C "$tmp" opencode \
+    && [ -x "$tmp/opencode" ] \
+    && patchelf --set-interpreter "$ld_file" --set-rpath "${PREFIX:-/data/data/com.termux/files/usr}/glibc/lib" "$tmp/opencode"; then
+    mv -f "$tmp/opencode" "$dir/bin/opencode"
+    rm -f "$dir/package.json"
+    printf '  Updated OpenCode to %s.\n' "$latest"
+  else
+    record_failure "opencode update"
+  fi
+  rm -rf "$tmp"
+}
+
+[ "$DO_PKG" -eq 1 ] && update_pkg
+[ "$DO_GIT" -eq 1 ] && update_git
+[ "$DO_GO" -eq 1 ] && update_go
+[ "$DO_CARGO" -eq 1 ] && update_cargo
+[ "$DO_PIP" -eq 1 ] && update_pip
+[ "$DO_NPM" -eq 1 ] && update_npm
+[ "$DO_GEM" -eq 1 ] && update_gem
+[ "$DO_MISE" -eq 1 ] && update_mise
+[ "$DO_OPENCODE" -eq 1 ] && update_opencode
+
+printf '\n'
+if [ "${#FAILURES[@]}" -gt 0 ]; then
+  printf 'Finished with %d failure(s):\n' "${#FAILURES[@]}" >&2
+  printf '  - %s\n' "${FAILURES[@]}" >&2
+  exit 1
+fi
+printf 'All selected tools updated cleanly.\n'

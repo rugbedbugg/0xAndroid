@@ -1,0 +1,11 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Bridge the chrome-devtools MCP server to the Chromium instance started by ctf-browser.
+set -uo pipefail
+
+exec /data/data/com.termux/files/usr/bin/node \
+  /data/data/com.termux/files/usr/lib/node_modules/chrome-devtools-mcp/out/Default/gen/src/bin/chrome-devtools-mcp.js \
+  --browserUrl http://127.0.0.1:9222 \
+  --usageStatistics false \
+  --screenshotMaxWidth 1280 \
+  --screenshotMaxHeight 1600 \
+  "$@"
