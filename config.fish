@@ -17,6 +17,13 @@ end
 starship init fish | source
 enable_transience
 
+# Start termux-services under fish, which ignores profile.d.
+if command -q service-daemon
+    set -gx SVDIR "$PREFIX/var/service"
+    set -gx LOGDIR "$PREFIX/var/log"
+    service-daemon start >/dev/null 2>&1
+end
+
 # Show fastfetch on new Termux sessions instead of the default MOTD.
 if status is-interactive; and status is-login; and not set -q TMUX
     if command -q fastfetch
