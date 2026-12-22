@@ -1,8 +1,7 @@
 
 add_newline = false
-# The sudo module runs `sudo -n true` per prompt. It can pass 500ms while
-# the network is switching.
-command_timeout = 1000
+# Android flash storage can take over 1s for git_status/git_metrics after a pull.
+command_timeout = 3000
 continuation_prompt = "[▸▹ ](dimmed white)"
 
 format = """($nix_shell$container$git_metrics\n)$cmd_duration\
@@ -104,7 +103,7 @@ style = 'green'
 format = "[$symbol]($style)"
 style = "bold bright-purple"
 symbol = "⋈┈"
-disabled = false
+disabled = true
 
 [username]
 disabled = true

@@ -14,8 +14,14 @@ case "${PREFIX:-}" in
 esac
 
 echo "==> Termux extra repositories"
-pkg install -y x11-repo tur-repo root-repo glibc-repo
-pkg update -y
+pkg install -y x11-repo tur-repo root-repo
+if pkg install -y glibc-repo 2>/dev/null; then
+	pkg update -y
+	pkg install -y glibc-runner
+else
+	echo "Warning: glibc-repo unavailable on this Termux build (use F-Droid/GitHub Termux for OpenCode)." >&2
+	pkg update -y
+fi
 
 echo "==> CLI, development and security packages"
 pkg install -y \
