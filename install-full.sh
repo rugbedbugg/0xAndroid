@@ -34,7 +34,7 @@ pkg install -y \
 	python-pynacl python-yt-dlp qemu-user-i386 qemu-user-x86-64 qpdf radare2 \
 	rclone ripgrep ruby rust socat steghide strace syncthing termshark \
 	termux-api termux-services termux-x11-nightly tesseract thc-hydra \
-	traceroute tree tshark unrar unzip uv wget whois xxd yq z3 zbar zellij \
+	traceroute tree tshark unrar unzip uv wget which whois xxd yq z3 zbar zellij \
 	zip zoxide zstd
 
 echo "==> Helper scripts and configs"
@@ -74,11 +74,15 @@ fi
 echo "==> Git-built tools (radare2-mcp, john, nikto)"
 if [ ! -d "$HOME/.local/opt/radare2-mcp/.git" ]; then
 	git clone --depth 1 https://github.com/radareorg/radare2-mcp.git "$HOME/.local/opt/radare2-mcp"
+fi
+if [ ! -x "$PREFIX/bin/r2mcp" ]; then
 	(cd "$HOME/.local/opt/radare2-mcp" && ./configure --prefix="$PREFIX" && make -j"$(nproc)" && make install && make clean)
 fi
 
 if [ ! -d "$HOME/.local/opt/john/.git" ]; then
 	git clone --depth 1 https://github.com/openwall/john.git "$HOME/.local/opt/john"
+fi
+if [ ! -x "$HOME/.local/opt/john/run/john" ]; then
 	(cd "$HOME/.local/opt/john/src" && ./configure && make -sj"$(nproc)" && find . -name '*.o' -delete)
 fi
 ln -sf "$HOME/.local/opt/john/run/john" "$HOME/.local/bin/john"
