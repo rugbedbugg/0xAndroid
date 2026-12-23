@@ -123,6 +123,24 @@ title=$(printf '%s' "$title" |
 sed -e "s|@TITLE@|$title|" -e "s|@DASHES@|$dashes|" \
 	"$here/fastfetch.jsonc" >"$HOME/.config/fastfetch/config.jsonc"
 
+echo "==> Storage"
+if [ ! -d "$HOME/storage" ]; then
+	if command -v termux-setup-storage >/dev/null 2>&1; then
+		termux-setup-storage || true
+		sleep 1
+	fi
+	# Create standard symlinks directly when run headless over SSH after storage access is already granted.
+	if [ ! -d "$HOME/storage" ] && [ -r /storage/emulated/0 ]; then
+		mkdir -p "$HOME/storage"
+		ln -sfn /storage/emulated/0 "$HOME/storage/shared"
+		ln -sfn /storage/emulated/0/Download "$HOME/storage/downloads"
+		ln -sfn /storage/emulated/0/DCIM "$HOME/storage/dcim"
+		ln -sfn /storage/emulated/0/Pictures "$HOME/storage/pictures"
+		ln -sfn /storage/emulated/0/Music "$HOME/storage/music"
+		ln -sfn /storage/emulated/0/Movies "$HOME/storage/movies"
+	fi
+fi
+
 echo "==> Login shell"
 if [ "$(basename "${SHELL:-}")" != "fish" ]; then
 	chsh -s fish || chsh -s "$PREFIX/bin/fish"
