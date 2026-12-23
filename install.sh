@@ -141,17 +141,17 @@ fi
 
 echo "==> CLI, development and security packages"
 pkg install -y \
-	7zip autoconf bat binutils binwalk bison chafa chromium clang cmake croc \
-	curl dnsutils dos2unix dust exiftool eza fd feroxbuster ffmpeg fzf gdb gh \
-	git glow golang htop hyperfine imagemagick inetutils iproute2 jq lazygit \
-	lsof make mise mosh ncdu net-tools nmap nodejs-lts openssl-tool patch \
-	patchelf pkg-config poppler postgresql procs python python-bcrypt \
-	python-cryptography python-lxml python-numpy python-pandas python-psutil \
-	python-pynacl python-yt-dlp qemu-user-i386 qemu-user-x86-64 qpdf radare2 \
-	rclone ripgrep ruby rust socat steghide strace syncthing termshark \
-	termux-api termux-services termux-x11-nightly tesseract thc-hydra \
-	traceroute tree tshark unrar unzip uv wget which whois xxd yq z3 zbar zellij \
-	zip zoxide zstd
+	7zip android-tools autoconf bat binutils binwalk bison chafa chromium \
+	clang cmake croc curl dnsutils dos2unix dust exiftool eza fd feroxbuster \
+	ffmpeg fzf gdb gh git glow golang htop hyperfine imagemagick inetutils \
+	iproute2 jq lazygit lsof make mise mosh ncdu net-tools nmap nodejs-lts \
+	openssl-tool patch patchelf pkg-config poppler postgresql procs python \
+	python-bcrypt python-cryptography python-lxml python-numpy python-pandas \
+	python-psutil python-pynacl python-yt-dlp qemu-user-i386 \
+	qemu-user-x86-64 qpdf radare2 rclone ripgrep ruby rust socat steghide \
+	strace syncthing termshark termux-api termux-services termux-x11-nightly \
+	tesseract thc-hydra traceroute tree tshark unrar unzip uv wget which \
+	whois xxd yq z3 zbar zellij zip zoxide zstd
 
 echo "==> Helper scripts and configs"
 mkdir -p "$HOME/.local/bin" "$HOME/.config/opencode" "$HOME/.local/opt" "$HOME/.local/share"

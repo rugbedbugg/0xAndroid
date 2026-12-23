@@ -97,7 +97,7 @@ update_pkg() {
       || record_failure "pkg upgrade"
   fi
 
-  local pkgs=(zbar unrar 7zip z3)
+  local pkgs=(zbar unrar 7zip z3 android-tools)
   local installed missing=() p
   installed="$(dpkg-query -W -f='${Package} ${Status}\n' 2>/dev/null | awk '$NF=="installed" {print $1}')"
   for p in "${pkgs[@]}"; do
